@@ -17,9 +17,18 @@ const BookSchema = new mongoose.Schema({
     ref: 'Author',
     required: true
   }],
+  description: {
+    type: String,
+    maxlength: [1000, 'Description cannot be more than 1000 characters']
+  },
   genre: {
     type: String,
     required: [true, 'Please add a genre']
+  },
+  publishedYear: {
+    type: Number,
+    min: 1900,
+    max: 2026
   },
   rating: {
     type: Number,
@@ -40,6 +49,10 @@ const BookSchema = new mongoose.Schema({
   issuedBy: {
     type: mongoose.Schema.ObjectId,
     ref: 'LibraryAttendant',
+    default: null
+  },
+  borrowedAt: {
+    type: Date,
     default: null
   },
   returnDate: {

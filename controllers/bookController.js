@@ -23,7 +23,10 @@ exports.getBooks = async (req, res, next) => {
     queryStr = queryStr.replace(/\b(gt|gte|lt|lte|in)\b/g, match => `$${match}`);
 
     // Finding resource
-    query = Book.find(JSON.parse(queryStr)).populate('authors');
+    query = Book.find(JSON.parse(queryStr))
+      .populate('authors')
+      .populate('borrowedBy', 'name studentId')
+      .populate('issuedBy', 'name staffId');
 
     // Search functionality
     if (req.query.search) {
@@ -32,7 +35,10 @@ exports.getBooks = async (req, res, next) => {
           { title: { $regex: req.query.search, $options: 'i' } },
           { isbn: { $regex: req.query.search, $options: 'i' } }
         ]
-      }).populate('authors');
+      })
+      .populate('authors')
+      .populate('borrowedBy', 'name studentId')
+      .populate('issuedBy', 'name staffId');
     }
 
     // Select Fields
@@ -101,9 +107,11 @@ exports.getBook = async (req, res, next) => {
       return res.status(404).json({ success: false, error: 'Book not found' });
     }
 
-    // Special requirement: If book is OUT, populate student and attendant
+    // Special requirement: If book is OUT, populate student and attendant with specific fields
     if (book.status === 'OUT') {
-      query = query.populate('borrowedBy').populate('issuedBy');
+      query = query
+        .populate('borrowedBy', 'name studentId')
+        .populate('issuedBy', 'name staffId');
     }
 
     const result = await query;
