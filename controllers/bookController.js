@@ -151,6 +151,66 @@ exports.updateBook = async (req, res, next) => {
   }
 };
 
+// @desc    Borrow a book
+// @route   POST /books/:id/borrow
+// @access  Private - attendant only
+exports.borrowBook = async (req, res, next) => {
+  try {
+    const { studentId, attendantId, returnDate } = req.body;
+    let book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({ success: false, error: 'Book not found' });
+    }
+
+    if (book.status !== 'IN') {
+      return res.status(400).json({ success: false, error: 'Book is already borrowed' });
+    }
+
+    book.status = 'OUT';
+    book.borrowedBy = studentId;
+    book.issuedBy = attendantId;
+    book.returnDate = returnDate;
+    book.borrowedAt = new Date();
+
+    await book.save();
+
+    res.status(200).json({ success: true, data: book });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Borrow a book as a student
+// @route   POST /books/:id/borrow/student
+// @access  Private - student only
+exports.borrowBookStudent = async (req, res, next) => {
+  try {
+    const { returnDate } = req.body;
+    let book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({ success: false, error: 'Book not found' });
+    }
+
+    if (book.status !== 'IN') {
+      return res.status(400).json({ success: false, error: 'Book is already borrowed' });
+    }
+
+    book.status = 'OUT';
+    book.borrowedBy = req.user._id;
+    book.issuedBy = null;
+    book.returnDate = returnDate;
+    book.borrowedAt = new Date();
+
+    await book.save();
+
+    res.status(200).json({ success: true, data: book });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+};
+
 // @desc    Delete book
 // @route   DELETE /books/:id
 // @access  Private
@@ -161,38 +221,6 @@ exports.deleteBook = async (req, res, next) => {
       return res.status(404).json({ success: false, error: 'Book not found' });
     }
     res.status(200).json({ success: true, data: {} });
-  } catch (err) {
-    res.status(400).json({ success: false, error: err.message });
-  }
-};
-
-// @desc    Borrow a book
-// @route   POST /books/:id/borrow
-// @access  Private
-exports.borrowBook = async (req, res, next) => {
-  try {
-    const { studentId, attendantId, returnDate } = req.body;
-
-    let book = await Book.findById(req.params.id);
-
-    if (!book) {
-      return res.status(404).json({ success: false, error: 'Book not found' });
-    }
-
-    // Check if book is available
-    if (book.status !== 'IN') {
-      return res.status(400).json({ success: false, error: 'Book is already borrowed' });
-    }
-
-    // Update book
-    book.status = 'OUT';
-    book.borrowedBy = studentId;
-    book.issuedBy = attendantId;
-    book.returnDate = returnDate;
-
-    await book.save();
-
-    res.status(200).json({ success: true, data: book });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }

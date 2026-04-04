@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 
 const LibraryAttendantSchema = new mongoose.Schema({
   name: {
@@ -19,6 +19,11 @@ const LibraryAttendantSchema = new mongoose.Schema({
     minlength: 6,
     select: false
   },
+  role: {
+    type: String,
+    enum: ['attendant', 'student'],
+    default: 'attendant'
+  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -28,10 +33,11 @@ const LibraryAttendantSchema = new mongoose.Schema({
 // Encrypt password using bcrypt
 LibraryAttendantSchema.pre('save', async function(next) {
   if (!this.isModified('password')) {
-    next();
+    return next();
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  next();
 });
 
 module.exports = mongoose.model('LibraryAttendant', LibraryAttendantSchema);

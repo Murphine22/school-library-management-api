@@ -353,10 +353,11 @@ const seedData = async () => {
       studentData.push({
         name: `${firstName} ${lastName}`,
         email: email,
-        studentId: `STU${String(i + 1).padStart(3, '0')}`
+        studentId: `STU${String(i + 1).padStart(3, '0')}`,
+        password: 'student123'
       });
     }
-    const createdStudents = await Student.insertMany(studentData);
+    const createdStudents = await Student.create(studentData);
     console.log(`✓ Created ${createdStudents.length} students`);
 
     // ─────────────────────────────────────

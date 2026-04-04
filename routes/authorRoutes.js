@@ -7,19 +7,19 @@ const {
   deleteAuthor
 } = require('../controllers/authorController');
 
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
 
 router
   .route('/')
   .get(getAuthors)
-  .post(protect, createAuthor);
+  .post(protect, authorize('attendant'), createAuthor);
 
 router
   .route('/:id')
   .get(getAuthor)
-  .put(protect, updateAuthor)
-  .delete(protect, deleteAuthor);
+  .put(protect, authorize('attendant'), updateAuthor)
+  .delete(protect, authorize('attendant'), deleteAuthor);
 
 module.exports = router;

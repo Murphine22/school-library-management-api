@@ -1,5 +1,17 @@
 const LibraryAttendant = require('../models/LibraryAttendant');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+
+const sendTokenResponse = (user, role, statusCode, res) => {
+  const token = jwt.sign({ id: user._id, role }, process.env.JWT_SECRET, {
+    expiresIn: '30d'
+  });
+
+  const userData = user.toObject ? user.toObject() : { ...user };
+  delete userData.password;
+
+  res.status(statusCode).json({ success: true, token, data: userData });
+};
 
 // @desc    Get all attendants
 // @route   GET /attendants
@@ -20,13 +32,7 @@ exports.registerAttendant = async (req, res, next) => {
   try {
     const { name, staffId, password } = req.body;
     const attendant = await LibraryAttendant.create({ name, staffId, password });
-    
-    // Create token
-    const token = jwt.sign({ id: attendant._id }, process.env.JWT_SECRET, {
-      expiresIn: '30d'
-    });
-
-    res.status(201).json({ success: true, token, data: attendant });
+    sendTokenResponse(attendant, 'attendant', 201, res);
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -39,29 +45,21 @@ exports.loginAttendant = async (req, res, next) => {
   try {
     const { staffId, password } = req.body;
 
-    // Validate staffId & password
     if (!staffId || !password) {
       return res.status(400).json({ success: false, error: 'Please provide staffId and password' });
     }
 
-    // Check for attendant
     const attendant = await LibraryAttendant.findOne({ staffId }).select('+password');
     if (!attendant) {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
 
-    // Check if password matches
-    const isMatch = await require('bcryptjs').compare(password, attendant.password);
+    const isMatch = await bcrypt.compare(password, attendant.password);
     if (!isMatch) {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
 
-    // Create token
-    const token = jwt.sign({ id: attendant._id }, process.env.JWT_SECRET, {
-      expiresIn: '30d'
-    });
-
-    res.status(200).json({ success: true, token });
+    sendTokenResponse(attendant, 'attendant', 200, res);
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }

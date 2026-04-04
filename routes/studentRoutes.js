@@ -2,17 +2,22 @@ const express = require('express');
 const {
   getStudents,
   getStudent,
-  createStudent
+  createStudent,
+  registerStudent,
+  loginStudent
 } = require('../controllers/studentController');
 
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
+
+router.post('/register', registerStudent);
+router.post('/login', loginStudent);
 
 router
   .route('/')
   .get(getStudents)
-  .post(protect, createStudent);
+  .post(protect, authorize('attendant'), createStudent);
 
 router
   .route('/:id')

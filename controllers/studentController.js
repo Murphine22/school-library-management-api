@@ -1,4 +1,17 @@
 const Student = require('../models/Student');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+
+const sendTokenResponse = (user, role, statusCode, res) => {
+  const token = jwt.sign({ id: user._id, role }, process.env.JWT_SECRET, {
+    expiresIn: '30d'
+  });
+
+  const userData = user.toObject ? user.toObject() : { ...user };
+  delete userData.password;
+
+  res.status(statusCode).json({ success: true, token, data: userData });
+};
 
 // @desc    Get all students
 // @route   GET /students
@@ -34,6 +47,47 @@ exports.createStudent = async (req, res, next) => {
   try {
     const student = await Student.create(req.body);
     res.status(201).json({ success: true, data: student });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Register a student
+// @route   POST /students/register
+// @access  Public
+exports.registerStudent = async (req, res, next) => {
+  try {
+    const { name, email, studentId, password } = req.body;
+    const student = await Student.create({ name, email, studentId, password });
+    sendTokenResponse(student, 'student', 201, res);
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+};
+
+// @desc    Login student
+// @route   POST /students/login
+// @access  Public
+exports.loginStudent = async (req, res, next) => {
+  try {
+    const { studentId, email, password } = req.body;
+
+    if ((!studentId && !email) || !password) {
+      return res.status(400).json({ success: false, error: 'Please provide email or studentId and password' });
+    }
+
+    const query = studentId ? { studentId } : { email };
+    const student = await Student.findOne(query).select('+password');
+    if (!student) {
+      return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    }
+
+    const isMatch = await bcrypt.compare(password, student.password);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    }
+
+    sendTokenResponse(student, 'student', 200, res);
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
